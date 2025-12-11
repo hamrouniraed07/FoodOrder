@@ -1,12 +1,9 @@
-// src/App.jsx
 import { Routes, Route } from 'react-router-dom';
 import { Box } from '@mui/material';
 
-// Layouts
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 
-// Pages
 import Home from './pages/Home';
 import Restaurants from './pages/Restaurants';
 import RestaurantDetails from './pages/RestaurantDetails';
