@@ -867,9 +867,8 @@ echo $OLLAMA_MODEL
 ## 📞 Support
 
 ### **Contacts**
-- **Développeur Principal** : [Votre nom]
-- **Email** : [Votre email]
-- **Documentation** : [Lien vers docs]
+- **Développeur Principal** : Raed Mohamed Amine Hamrouni
+- **Email** : Hamrouniraed50@gmail.com
 
 ### **Ressources**
 - [Documentation React](https://react.dev/)
@@ -877,20 +876,3 @@ echo $OLLAMA_MODEL
 - [Documentation MongoDB](https://docs.mongodb.com/)
 - [Material-UI](https://mui.com/)
 
-## 📄 Licence
-
-Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
-
-## 🙏 Remerciements
-
-- **MongoDB** - Base de données NoSQL
-- **Material-UI** - Composants UI
-- **Vite** - Outil de build moderne
-- **Express.js** - Framework web
-- **React** - Bibliothèque UI
-
----
-
-**Développé avec ❤️ et beaucoup de ☕**
-
-*FoodOrder - Simplifions la commande de repas ensemble !* 🍔🍕🍜
