@@ -11,6 +11,7 @@ const categoryRoutes = require('./routes/categories');
 const mealRoutes = require('./routes/meals');
 const orderRoutes = require('./routes/orders');
 const reviewRoutes = require('./routes/reviews');
+const aiRoutes = require('./routes/aiRoutes');
 
 dotenv.config();
 
@@ -29,6 +30,7 @@ mongoose.connect(process.env.MONGODB_URI)
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/ai', aiRoutes);
 app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/meals', mealRoutes);

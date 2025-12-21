@@ -20,10 +20,28 @@ import {
   Rating,
   CircularProgress,
   Pagination,
+  Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Alert,
+  Paper,
+  Divider,
 } from '@mui/material';
-import { Search, Schedule, LocalShipping } from '@mui/icons-material';
+import { 
+  Search, 
+  Schedule, 
+  LocalShipping, 
+  SmartToy,
+  AutoAwesome,
+  Close,
+  TrendingUp,
+  LocalDining,
+} from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { fetchRestaurants } from '../redux/slices/restaurantSlice';
+import axios from 'axios';
 
 const MotionCard = motion(Card);
 
@@ -40,6 +58,13 @@ const Restaurants = () => {
     sort: 'rating',
     page: 1,
   });
+
+  // États pour la recommandation IA
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiRecommendation, setAiRecommendation] = useState(null);
+  const [aiError, setAiError] = useState(null);
+  const [selectedAiCuisine, setSelectedAiCuisine] = useState('');
 
   useEffect(() => {
     dispatch(fetchRestaurants(filters));
@@ -62,6 +87,45 @@ const Restaurants = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Fonction pour obtenir une recommandation IA
+  const handleAIRecommendation = async () => {
+    if (!selectedAiCuisine) {
+      setAiError('Veuillez sélectionner un type de cuisine');
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError(null);
+    setAiRecommendation(null);
+
+    try {
+      const response = await axios.post('http://localhost:5000/api/ai/recommend-restaurant', {
+        cuisineType: selectedAiCuisine,
+        userPreferences: {
+          prioritizeRating: true
+        }
+      });
+
+      if (response.data.success) {
+        setAiRecommendation(response.data.data);
+      } else {
+        setAiError(response.data.message);
+      }
+    } catch (error) {
+      console.error('Erreur IA:', error);
+      setAiError(error.response?.data?.message || 'Erreur lors de la recommandation. Assurez-vous qu\'Ollama est démarré.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleViewRecommendedRestaurant = () => {
+    if (aiRecommendation?.restaurant?._id) {
+      navigate(`/restaurants/${aiRecommendation.restaurant._id}`);
+      setAiDialogOpen(false);
+    }
+  };
+
   const cuisineTypes = [
     'Tunisienne',
     'Italienne',
@@ -71,10 +135,59 @@ const Restaurants = () => {
     'Fast-Food',
     'Pizza',
     'Burger',
+    'Autre',
   ];
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
+      {/* AI Recommendation Banner */}
+      <Paper 
+        elevation={3}
+        sx={{ 
+          mb: 4, 
+          p: 3, 
+          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          color: 'white',
+          borderRadius: 2,
+        }}
+      >
+        <Grid container spacing={2} alignItems="center">
+          <Grid item xs={12} md={8}>
+            <Box display="flex" alignItems="center" gap={2} mb={1}>
+              <SmartToy sx={{ fontSize: 40 }} />
+              <Box>
+                <Typography variant="h5" fontWeight="bold">
+                  Recommandation IA
+                </Typography>
+                <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                  Laissez notre intelligence artificielle vous recommander le meilleur restaurant
+                </Typography>
+              </Box>
+            </Box>
+          </Grid>
+          <Grid item xs={12} md={4} sx={{ textAlign: { xs: 'left', md: 'right' } }}>
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<AutoAwesome />}
+              onClick={() => setAiDialogOpen(true)}
+              sx={{
+                bgcolor: 'white',
+                color: '#667eea',
+                fontWeight: 'bold',
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,0.9)',
+                  transform: 'translateY(-2px)',
+                },
+                transition: 'all 0.3s ease',
+              }}
+            >
+              Obtenir une recommandation
+            </Button>
+          </Grid>
+        </Grid>
+      </Paper>
+
       {/* Header & Filters */}
       <Box mb={4}>
         <Typography variant="h4" fontWeight="bold" gutterBottom>
@@ -235,6 +348,206 @@ const Restaurants = () => {
           )}
         </>
       )}
+
+      {/* AI Recommendation Dialog */}
+      <Dialog 
+        open={aiDialogOpen} 
+        onClose={() => setAiDialogOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box display="flex" justifyContent="space-between" alignItems="center">
+            <Box display="flex" alignItems="center" gap={1}>
+              <SmartToy color="primary" />
+              <Typography variant="h6">Recommandation IA</Typography>
+            </Box>
+            <Button 
+              onClick={() => setAiDialogOpen(false)}
+              sx={{ minWidth: 'auto', p: 1 }}
+            >
+              <Close />
+            </Button>
+          </Box>
+        </DialogTitle>
+        
+        <DialogContent dividers>
+          {!aiRecommendation ? (
+            <Box>
+              <Typography variant="body1" gutterBottom>
+                Sélectionnez un type de cuisine et laissez l'IA analyser tous les restaurants pour vous recommander le meilleur choix.
+              </Typography>
+              
+              <Box mt={3}>
+                <FormControl fullWidth>
+                  <InputLabel>Type de cuisine *</InputLabel>
+                  <Select
+                    value={selectedAiCuisine}
+                    label="Type de cuisine *"
+                    onChange={(e) => setSelectedAiCuisine(e.target.value)}
+                  >
+                    {cuisineTypes.map((type) => (
+                      <MenuItem key={type} value={type}>
+                        {type}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Box>
+
+              {aiError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {aiError}
+                </Alert>
+              )}
+
+              <Box mt={3} textAlign="center">
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={aiLoading ? <CircularProgress size={20} color="inherit" /> : <AutoAwesome />}
+                  onClick={handleAIRecommendation}
+                  disabled={aiLoading || !selectedAiCuisine}
+                  sx={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    px: 4,
+                    py: 1.5,
+                  }}
+                >
+                  {aiLoading ? 'L\'IA analyse...' : 'Obtenir la recommandation'}
+                </Button>
+              </Box>
+            </Box>
+          ) : (
+            <Box>
+              {/* Restaurant recommandé */}
+              <Box 
+                sx={{ 
+                  background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
+                  borderRadius: 2,
+                  p: 2,
+                  mb: 3,
+                }}
+              >
+                <Box display="flex" alignItems="center" gap={1} mb={2}>
+                  <TrendingUp color="success" />
+                  <Typography variant="h6" fontWeight="bold">
+                    Meilleur choix IA
+                  </Typography>
+                </Box>
+                
+                <Card>
+                  <CardMedia
+                    component="img"
+                    height="200"
+                    image={aiRecommendation.restaurant.image}
+                    alt={aiRecommendation.restaurant.name}
+                  />
+                  <CardContent>
+                    <Typography variant="h5" fontWeight="bold" gutterBottom>
+                      {aiRecommendation.restaurant.name}
+                    </Typography>
+                    
+                    <Box display="flex" alignItems="center" gap={1} mb={2}>
+                      <Rating value={aiRecommendation.restaurant.rating} precision={0.1} readOnly />
+                      <Typography variant="body2">
+                        {aiRecommendation.restaurant.rating}/5 ({aiRecommendation.restaurant.reviewCount} avis)
+                      </Typography>
+                    </Box>
+
+                    <Box display="flex" gap={1} mb={2} flexWrap="wrap">
+                      {aiRecommendation.restaurant.cuisine.map((type) => (
+                        <Chip key={type} label={type} size="small" color="primary" />
+                      ))}
+                    </Box>
+
+                    <Grid container spacing={2} mb={2}>
+                      <Grid item xs={4}>
+                        <Box display="flex" alignItems="center" gap={0.5}>
+                          <Schedule fontSize="small" />
+                          <Typography variant="body2">{aiRecommendation.restaurant.deliveryTime}</Typography>
+                        </Box>
+                      </Grid>
+                      <Grid item xs={4}>
+                        <Box display="flex" alignItems="center" gap={0.5}>
+                          <LocalShipping fontSize="small" />
+                          <Typography variant="body2">{aiRecommendation.restaurant.deliveryFee} DT</Typography>
+                        </Box>
+                      </Grid>
+                      <Grid item xs={4}>
+                        <Box display="flex" alignItems="center" gap={0.5}>
+                          <LocalDining fontSize="small" />
+                          <Typography variant="body2">Min: {aiRecommendation.restaurant.minimumOrder} DT</Typography>
+                        </Box>
+                      </Grid>
+                    </Grid>
+
+                    <Typography variant="body2" color="text.secondary">
+                      {aiRecommendation.restaurant.description}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Box>
+
+              {/* Raison de la recommandation */}
+              <Paper elevation={0} sx={{ bgcolor: 'grey.50', p: 2, mb: 2 }}>
+                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+                  💡 Pourquoi ce restaurant ?
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {aiRecommendation.reason}
+                </Typography>
+              </Paper>
+
+              {/* Points forts */}
+              <Box>
+                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+                  ✨ Points forts
+                </Typography>
+                <Box component="ul" sx={{ pl: 2, mt: 1 }}>
+                  {aiRecommendation.highlights.map((highlight, index) => (
+                    <Typography 
+                      key={index} 
+                      component="li" 
+                      variant="body2" 
+                      color="text.secondary"
+                      sx={{ mb: 0.5 }}
+                    >
+                      {highlight}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+
+        <DialogActions>
+          {aiRecommendation ? (
+            <>
+              <Button onClick={() => {
+                setAiRecommendation(null);
+                setSelectedAiCuisine('');
+              }}>
+                Nouvelle recommandation
+              </Button>
+              <Button 
+                variant="contained" 
+                onClick={handleViewRecommendedRestaurant}
+                sx={{
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                }}
+              >
+                Voir le restaurant
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => setAiDialogOpen(false)}>
+              Fermer
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 };

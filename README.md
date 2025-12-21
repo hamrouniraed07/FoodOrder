@@ -47,6 +47,14 @@ FoodOrder est une plateforme complète qui connecte les clients aux restaurants 
 - Statuts de commande en temps réel
 - Notifications de progression
 
+#### 🤖 **Intelligence Artificielle (Llama 3.2)**
+- **Recommandations intelligentes** de restaurants basées sur les préférences
+- **Suggestions de plats** personnalisées selon les goûts
+- **Comparaison multi-critères** de restaurants
+- **Analyse contextuelle** (cuisine, budget, livraison, évaluations)
+- **Recommandations adaptatives** avec explanation et points forts
+- **API IA intégrée** avec Ollama pour des réponses intelligentes
+
 ## 🛠️ Stack Technologique
 
 ### **Backend (Node.js/Express)**
@@ -58,6 +66,8 @@ FoodOrder est une plateforme complète qui connecte les clients aux restaurants 
 - **bcryptjs** - Hachage des mots de passe
 - **express-validator** - Validation des données
 - **CORS** - Cross-Origin Resource Sharing
+- **Ollama** - Plateforme d'IA locale avec Llama 3.2
+- **Axios** - Client HTTP pour API IA
 
 ### **Frontend (React)**
 - **React 19** - Bibliothèque UI
@@ -87,7 +97,8 @@ FoodOrder/
 │   │   ├── categoryController.js  # Catégories
 │   │   ├── mealController.js      # Plats
 │   │   ├── orderController.js     # Commandes
-│   │   └── reviewController.js    # Avis
+│   │   ├── reviewController.js    # Avis
+│   │   └── aiController.js        # Contrôleur IA (Llama 3.2)
 │   ├── 📁 models/                 # Modèles MongoDB
 │   │   ├── User.js
 │   │   ├── Restaurant.js
@@ -102,7 +113,10 @@ FoodOrder/
 │   │   ├── categories.js
 │   │   ├── meals.js
 │   │   ├── orders.js
-│   │   └── reviews.js
+│   │   ├── reviews.js
+│   │   └── aiRoutes.js             # Routes IA (Llama 3.2)
+│   ├── 📁 services/                # Services métier
+│   │   └── aiService.js            # Service IA avec Ollama
 │   ├── 📁 middleware/             # Middlewares
 │   │   ├── auth.js                # Authentification
 │   │   └── validation.js          # Validation
@@ -193,6 +207,48 @@ NODE_ENV=development
 
 # CORS
 FRONTEND_URL=http://localhost:5173
+
+# IA (Ollama/Llama 3.2)
+OLLAMA_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.2
+```
+
+### **🤖 Configuration Ollama (Intelligence Artificielle)**
+
+#### **Installation d'Ollama**
+
+**Sur Linux/macOS :**
+```bash
+# Installer Ollama
+curl -fsSL https://ollama.ai/install.sh | sh
+
+# Démarrer le service
+ollama serve
+
+# Installer le modèle Llama 3.2
+ollama pull llama3.2:latest
+```
+
+**Sur Windows :**
+1. Télécharger Ollama depuis [ollama.ai](https://ollama.ai)
+2. Installer et démarrer l'application
+3. Dans un terminal : `ollama pull llama3.2`
+
+#### **Vérification de l'Installation**
+```bash
+# Vérifier qu'Ollama fonctionne
+curl http://localhost:11434/api/tags
+
+# Tester le modèle
+ollama run llama3.2:latest "Bonjour, comment ça va ?"
+```
+
+#### **Configuration des Variables d'Environnement**
+Ajoutez ces variables dans votre fichier `.env` backend :
+```env
+# IA Configuration
+OLLAMA_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.2
 ```
 
 ### **3. Configuration Frontend**
@@ -278,6 +334,11 @@ npm run dev
 | **Avis** |
 | POST | `/api/reviews` | Créer avis | ✅ |
 | GET | `/api/reviews` | Liste avis | ❌ |
+| **Intelligence Artificielle** |
+| GET | `/api/ai/status` | Vérifier statut Ollama | ❌ |
+| POST | `/api/ai/recommend-restaurant` | Recommandation restaurant IA | ❌ |
+| POST | `/api/ai/suggest-meals` | Suggestions de plats IA | ❌ |
+| POST | `/api/ai/compare-restaurants` | Comparaison restaurants IA | ❌ |
 
 ### **Exemple de Requête**
 
@@ -296,6 +357,211 @@ fetch('http://localhost:5000/api/auth/login', {
 fetch('http://localhost:5000/api/restaurants')
   .then(response => response.json())
   .then(data => console.log(data));
+```
+
+## 🤖 Guide des Fonctionnalités IA (Llama 3.2)
+
+### **Vérification du Statut Ollama**
+
+```javascript
+// Vérifier si Ollama est opérationnel
+fetch('http://localhost:5000/api/ai/status')
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      console.log('✅ Ollama est opérationnel avec le modèle:', data.model);
+    } else {
+      console.log('❌ Ollama n\'est pas accessible:', data.message);
+    }
+  });
+```
+
+### **Recommandation de Restaurant Intelligente**
+
+```javascript
+// Obtenir une recommandation de restaurant basée sur les préférences
+const recommendationRequest = {
+  cuisineType: 'Tunisienne',
+  userPreferences: {
+    budget: 50,                    // Budget maximum en TND
+    prioritizeRating: true,        // Privilégier les bonnes notes
+    prioritizeDeliveryTime: false, // Pas prioritaire pour la rapidité
+    prioritizeFee: true           // Privilégier les frais bas
+  }
+};
+
+fetch('http://localhost:5000/api/ai/recommend-restaurant', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(recommendationRequest)
+})
+.then(response => response.json())
+.then(data => {
+  if (data.success) {
+    const { restaurant, reason, highlights } = data.data;
+    console.log(`🍽️ Recommandation: ${restaurant.name}`);
+    console.log(`💡 Raison: ${reason}`);
+    console.log(`⭐ Points forts: ${highlights.join(', ')}`);
+  }
+});
+```
+
+### **Suggestions de Plats Personnalisées**
+
+```javascript
+// Obtenir des suggestions de plats basées sur une requête
+const mealRequest = {
+  restaurantId: '64a7b8c9d1e2f3456789abcd', // ID du restaurant
+  query: 'Je veux quelque chose de végétarien et épicé'
+};
+
+fetch('http://localhost:5000/api/ai/suggest-meals', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(mealRequest)
+})
+.then(response => response.json())
+.then(data => {
+  if (data.success) {
+    data.data.forEach((suggestion, index) => {
+      console.log(`🥗 Suggestion ${index + 1}: ${suggestion.meal.name}`);
+      console.log(`   💡 ${suggestion.reason}`);
+    });
+  }
+});
+```
+
+### **Comparaison de Restaurants**
+
+```javascript
+// Comparer plusieurs restaurants
+const comparisonRequest = {
+  restaurantIds: [
+    '64a7b8c9d1e2f3456789abcd',
+    '64a7b8c9d1e2f3456789abce',
+    '64a7b8c9d1e2f3456789abcf'
+  ]
+};
+
+fetch('http://localhost:5000/api/ai/compare-restaurants', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(comparisonRequest)
+})
+.then(response => response.json())
+.then(data => {
+  if (data.success) {
+    const { comparison, restaurants } = data.data;
+    console.log(`🏆 Gagnant: ${comparison.winner}`);
+    console.log(`📊 Analyse: ${comparison.comparison}`);
+    console.log('🏪 Restaurants comparés:', restaurants.map(r => r.name));
+  }
+});
+```
+
+### **Intégration Frontend React**
+
+```javascript
+// Exemple d'utilisation dans un composant React
+import { useState } from 'react';
+import axios from 'axios';
+
+const AIRecommendationComponent = () => {
+  const [loading, setLoading] = useState(false);
+  const [recommendation, setRecommendation] = useState(null);
+
+  const getRestaurantRecommendation = async (cuisine, preferences) => {
+    setLoading(true);
+    try {
+      const response = await axios.post('/api/ai/recommend-restaurant', {
+        cuisineType: cuisine,
+        userPreferences: preferences
+      });
+      
+      if (response.data.success) {
+        setRecommendation(response.data.data);
+      }
+    } catch (error) {
+      console.error('Erreur IA:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      {loading && <div>🤖 L'IA analyse vos préférences...</div>}
+      {recommendation && (
+        <div>
+          <h3>🍽️ Recommandation IA</h3>
+          <p><strong>{recommendation.restaurant.name}</strong></p>
+          <p>{recommendation.reason}</p>
+          <ul>
+            {recommendation.highlights.map((highlight, index) => (
+              <li key={index}>{highlight}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+```
+
+### **Paramètres de Configuration IA**
+
+#### **Variables d'Environnement**
+```env
+# Configuration Ollama
+OLLAMA_URL=http://localhost:11434      # URL du serveur Ollama
+OLLAMA_MODEL=llama3.2                  # Modèle à utiliser
+```
+
+#### **Paramètres de Performance**
+- **Temperature** : 0.7 (créativité des réponses)
+- **Top_p** : 0.9 (diversité du vocabulaire)
+- **Timeout** : 60 secondes (temps de réponse max)
+
+### **Fonctionnalités IA Disponibles**
+
+| Fonctionnalité | Description | Paramètres |
+|----------------|-------------|------------|
+| **Recommandation Restaurant** | Analyse multi-critères avec préférences utilisateur | cuisineType, userPreferences |
+| **Suggestions Plats** | Recommandations contextuelles basées sur la requête | restaurantId, query |
+| **Comparaison Restaurants** | Analyse comparative détaillée | restaurantIds[] |
+| **Vérification Statut** | Monitoring de la disponibilité Ollama | Aucun |
+
+### **Gestion des Erreurs IA**
+
+```javascript
+// Gestion robuste des erreurs IA
+const handleAIRequest = async (requestData) => {
+  try {
+    const response = await fetch('/api/ai/recommend-restaurant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestData)
+    });
+
+    const data = await response.json();
+    
+    if (!data.success) {
+      switch (data.message) {
+        case 'Ollama n\'est pas accessible':
+          return { error: 'Service IA temporairement indisponible' };
+        case 'Aucun restaurant trouvé':
+          return { error: 'Aucun restaurant ne correspond à vos critères' };
+        default:
+          return { error: 'Erreur lors du traitement IA' };
+      }
+    }
+    
+    return { success: true, data: data.data };
+    
+  } catch (error) {
+    return { error: 'Impossible de contacter le service IA' };
+  }
+};
 ```
 
 ## 🎨 Guide de Développement
@@ -471,12 +737,12 @@ const decoded = jwt.verify(token, process.env.JWT_SECRET);
 ## 🚀 Fonctionnalités Futures
 
 ### **Phase 2 - Améliorations**
+- [x] **Système de recommandations** basé sur l'IA (Llama 3.2 ✅)
 - [ ] **Paiement en ligne** (Stripe, PayPal)
 - [ ] **Géolocalisation** et calcul d'itinéraires
 - [ ] **Notifications push** en temps réel
 - [ ] **Chat en direct** avec les restaurants
 - [ ] **Programme de fidélité** et promotions
-- [ ] **Système de recommandations** basé sur l'IA
 
 ### **Phase 3 - Expansion**
 - [ ] **Application mobile** (React Native)
@@ -556,6 +822,46 @@ npm install
 
 # Vérifier la version Node.js
 node --version  # Doit être >= 18
+```
+
+#### **Erreur IA - Ollama Non Accessible**
+```bash
+# Vérifier qu'Ollama est démarré
+ollama serve
+
+# Vérifier les modèles installés
+ollama list
+
+# Réinstaller le modèle si nécessaire
+ollama pull llama3.2:latest
+
+# Tester la connectivité
+curl http://localhost:11434/api/tags
+```
+
+#### **Erreur IA - Réponse Invalide**
+```javascript
+// Si l'IA retourne une erreur de parsing
+// Vérifier que le modèle répond correctement
+fetch('http://localhost:5000/api/ai/status')
+  .then(response => response.json())
+  .then(data => {
+    if (!data.success) {
+      console.log('Erreur IA:', data.message);
+      // Redémarrer Ollama si nécessaire
+    }
+  });
+```
+
+#### **Configuration IA Problématique**
+```bash
+# Vérifier les variables d'environnement
+echo $OLLAMA_URL
+echo $OLLAMA_MODEL
+
+# Si elles ne sont pas définies, les ajouter au .env :
+# OLLAMA_URL=http://localhost:11434
+# OLLAMA_MODEL=llama3.2
 ```
 
 ## 📞 Support
